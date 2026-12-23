@@ -1,34 +1,38 @@
+local pairs = pairs
 local tests = require "lua.tests":extend()
 local lvwm = require "lvwm":extend()
+local tclear = require("table.clear")
+local whdlr = lvwm:vars()
 local window = {}
---TODO: Bundle loops to lib (?)
+
+-- that works
+local function concatpairs(tab, sep)
+    local t = {}
+    for k, v in pairs(tab) do
+        t[#t + 1] = k .. " = " .. v
+    end
+    return table.concat(t, sep)
+end
+
 function love.load()
-    for i = 1, 5, 1 do
+    for i = 1, 2, 1 do
         table.insert(window,
-            lvwm(i, (65 * (i - 1)) + 20, 50, 200, 200, "window #" .. i, 20, { .5, .5, .5 }, { .8, .8, .8 },
-                { .3, .3, .3 }, tests()))
+            lvwm(i, (140 * (i - 1)) + 70, 70, 120, 120, 40, 40, "window #" .. i, 20, { .5, .5, .5 }, { .8, .8, .8 },
+                { .3, .3, .3 }, tests(), true))
     end
 end
 
-function love.mousepressed(x, y, b)
-    for i = #window, 1, -1 do
-        window[i]:mousepressed(x, y, b)
-    end
+function love.mousepressed(x, y, b, presses)
+    -- oh my GOD
+    lvwm.mousepressed(window, whdlr, x, y, b, presses)
 end
 
-function love.mousereleased(x, y, b)
-    for i = #window, 1, -1 do
-        window[i]:mousereleased(x, y, b)
-        if window[i]:getclose() then
-            table.remove(window, i)
-        end
-    end
+function love.mousereleased(x, y, b, presses)
+    lvwm.mousereleased(window, whdlr, x, y, b, presses)
 end
 
 function love.mousemoved(x, y, dx, dy)
-    for i = #window, 1, -1 do
-        window[i]:mousemoved(x, y, dx, dy)
-    end
+    lvwm.mousemoved(window, x, y, dx, dy)
 end
 
 function love.keypressed(k)
@@ -38,27 +42,29 @@ function love.keypressed(k)
     if k == "f11" then
         love.window.setFullscreen(not love.window.getFullscreen() and true or false)
     end
-    for i = #window, 1, -1 do
-        window[i]:keypressed(k)
+    lvwm.keypressed(window, k)
+    if k == "space" then
+        table.insert(window,
+            lvwm(#window + 1, (140 * (#window % 10)) + 50, 50 + (160 * (math.ceil((#window + 1) / 10) - 1)), 120, 120, 40, 40,
+                "window #" .. #window + 1, 20, { .5, .5, .5 }, { .8, .8, .8 },
+                { .3, .3, .3 }, tests(), true))
+    end
+    if k == "c" then
+        tclear(window)
     end
 end
 
 function love.keyreleased(k)
-    for i = #window, 1, -1 do
-        window[i]:keyreleased(k)
-    end
+    lvwm.keyreleased(window, k)
 end
 
 function love.update(dt)
-    for i = #window, 1, -1 do
-        window[i]:update(dt)
-    end
+    lvwm.update(window, dt)
 end
 
 function love.draw()
-    for i = #window, 1, -1 do
-        window[i]:draw()
-    end
+    lvwm.draw(window)
     love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.print(string.format("%g FPS\n%g windows", love.timer.getFPS(), #window), 10, 10)
+    love.graphics.print(
+        string.format("%g FPS\n%g windows\n%s", love.timer.getFPS(), #window, concatpairs(whdlr, "\n")), 10, 10)
 end

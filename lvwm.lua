@@ -1,3 +1,6 @@
+-- well
+-- alpha for now
+
 local lg, lk, lm = love.graphics, love.keyboard, love.mouse
 local lvwm = require "lua.classic.classic":extend()
 
@@ -17,43 +20,56 @@ end
 ---@param y integer
 ---@param w integer
 ---@param h integer
+---@param mw integer
+---@param mh integer
 ---@param title string
 ---@param thgt integer
 ---@param col table
 ---@param colactive table
 ---@param colbg table
----@param scene table -- should be a OOP object
-function lvwm:new(id, x, y, w, h, title, thgt, col, colactive, colbg, scene)
+---@param scene table -- should be a class object
+---@param resize boolean
+function lvwm:new(id, x, y, w, h, mw, mh, title, thgt, col, colactive, colbg, scene, resize)
     if not id then
         error("window object does not have id number (id: " .. id .. ")", 0)
     end
     self.id = id
     self.x = x or 0
     self.y = y or 0
-    self.ismove = false
     self.w = w or 0
     self.h = h or 0
+    self.mw = mw or 1
+    self.mh = mh or 1
     self.title = title
     self.thgt = thgt
     self.col = (col) and col or { 1, 1, 1, 1 }
     self.colactive = (colactive) and colactive or { 1, 1, 1, 1 }
     self.colbg = (colbg) and colbg or { 1, 1, 1, 1 }
     self.scene = scene
+    self.resize = resize
 
+    -- states
     self.active = false
     self.mini = false
-    --TODO: Implement window resizing
-    self.resize = false
     self.isclose = false
+    self.ismove = false
+    self.isresize = false
+    self.resizemode = 1
     --TODO: Implement window ordering
-    self.zidx = 0
+    -- smaller = higher, larger = lower
+    self.zidx = self.id
 end
 
-function lvwm:getareaid(title)
-    local mx, my = lm.getPosition()
-    if aabb(mx, my, 1, 1, self.x, self.y, self.w, (title) and self.thgt or self.h + self.thgt) then
-        return self.id
-    end
+function lvwm:getid(title)
+    return self.id
+end
+
+function lvwm:getpos()
+    return self.x, self.y
+end
+
+function lvwm:getsize()
+    return self.w, self.h
 end
 
 function lvwm:getclose()
@@ -68,68 +84,162 @@ function lvwm:setsize(w, h)
     self.w, self.h = w, h
 end
 
-function lvwm:mousepressed(x, y, b)
-    if b == 1 then
-        if aabb(x, y, 1, 1, self.x, self.y, self.w - self.thgt, self.thgt) then
-            self.ismove = true
-        end
-        if aabb(x, y, 1, 1, self.x, self.y, self.w, self.h + self.thgt) then
-            self.active = true
-            self.zidx = self.zidx + 1
+-- *** [ loop functions ] *** --
+
+function lvwm.mousepressed(tab, vars, x, y, b, presses)
+    -- for use with z indexing (incomplete)
+    local prev_focused_window_idx = vars.curr_idx
+    prev_focused_window_idx = (prev_focused_window_idx <= #tab) and prev_focused_window_idx or 0
+    for i = #tab, 1, -1 do
+        local wm = tab[i]
+        if aabb(x, y, 1, 1, wm.x, wm.y, wm.w, wm.h + wm.thgt + 50) then
+            local last_wm = tab[prev_focused_window_idx]
+            if prev_focused_window_idx ~= 0 then
+                last_wm.active = false
+            end
+            vars.curr_id = wm:getid()
+            vars.curr_idx = i
         else
-            self.active = false
+            wm.active = false
         end
     end
-end
 
-function lvwm:mousereleased(x, y, b)
-    if b == 1 then
-        if self.active then
-            if aabb(x, y, 1, 1, self.x + (self.w - self.thgt), self.y, self.thgt, self.thgt) then
-                self.isclose = true
+    if vars.curr_idx > 0 and vars.curr_idx <= #tab or prev_focused_window_idx > 0 and prev_focused_window_idx <= #tab then
+        local wm = tab[vars.curr_idx]
+        print(vars.curr_id .. ", " .. vars.curr_idx)
+        local last_wm = tab[prev_focused_window_idx]
+        if next(tab) ~= nil then
+            if b == 1 then
+                if aabb(x, y, 1, 1, wm.x, wm.y, wm.w - wm.thgt, wm.thgt) then
+                    wm.ismove = true
+                end
+                -- might improve later
+                if aabb(x, y, 1, 1, wm.x, wm.y + wm.h + wm.thgt - 10, 10, 10) then
+                    wm.isresize = true
+                    wm.resizemode = 1
+                end
+                if aabb(x, y, 1, 1, wm.x + wm.w - 10, wm.y + wm.h + wm.thgt - 10, 10, 10) then
+                    wm.isresize = true
+                    wm.resizemode = 2
+                end
+                if prev_focused_window_idx > 0 and prev_focused_window_idx ~= vars.curr_idx then
+                    last_wm.zidx = last_wm.zidx + 1
+                end
+                if aabb(x, y, 1, 1, wm.x, wm.y, wm.w, wm.h + wm.thgt) then
+                    --TODO: Finish z-indexing function
+                    wm.zidx = 1
+                    wm.active = true
+                end
             end
         end
     end
-    self.ismove = false
 end
 
-function lvwm:mousemoved(x, y, dx, dy)
-    if self.active then
-        if lm.isDown(1) then
-            if self.ismove then
-                self:setpos(self.x + dx, self.y + dy)
+function lvwm.mousereleased(tab, vars, x, y, b, presses)
+    for i = #tab, 1, -1 do
+        local wm = tab[i]
+        if b == 1 then
+            if wm.active then
+                if aabb(x, y, 1, 1, wm.x + (wm.w - wm.thgt), wm.y, wm.thgt, wm.thgt) then
+                    wm.isclose = true
+                end
+            end
+        end
+        wm.ismove = false
+        wm.isresize = false
+        if wm:getclose() then
+            table.remove(tab, i)
+        end
+    end
+end
+
+function lvwm.mousemoved(tab, x, y, dx, dy)
+    for i = #tab, 1, -1 do
+        local wm = tab[i]
+        if wm.active then
+            if lm.isDown(1) then
+                if wm.ismove then
+                    wm:setpos(wm.x + dx, wm.y + dy)
+                end
+                if wm.isresize then
+                    if wm.resizemode == 1 then
+                        if wm.w > wm.mw then
+                            wm.x = wm.x + dx
+                        end
+                        wm:setsize((wm.w >= wm.mw) and wm.w - dx or wm.mw,
+                            (wm.h >= wm.mh) and wm.h + dy or wm.mh)
+                    elseif wm.resizemode == 2 then
+                        wm:setsize((wm.w >= wm.mw) and wm.w + dx or wm.mw,
+                            (wm.h >= wm.mh) and wm.h + dy or wm.mh)
+                    end
+                end
             end
         end
     end
 end
 
-function lvwm:keypressed(k)
-
+function lvwm.keypressed(tab, k)
+    for i = #tab, 1, -1 do
+        local wm = tab[i]
+    end
 end
 
-function lvwm:keyreleased(k)
+function lvwm.keyreleased(tab, k)
+    for i = #tab, 1, -1 do
+        local wm = tab[i]
+    end
 end
 
-function lvwm:update(dt)
+function lvwm.update(tab, dt)
+    local mx, my = lm.getPosition()
+    for i = #tab, 1, -1 do
+        local wm = tab[i]
+        if aabb(mx, my, 1, 1, wm.x, wm.y + wm.h + wm.thgt - 10, 10, 10) then
+            lm.setCursor(lm.getSystemCursor("sizenesw"))
+        elseif aabb(mx, my, 1, 1, wm.x + wm.w - 10, wm.y + wm.h + wm.thgt - 10, 10, 10) then
+            lm.setCursor(lm.getSystemCursor("sizenwse"))
+        else
+            lm.setCursor(lm.getSystemCursor("arrow"))
+        end
+    end
 end
 
-function lvwm:draw(font)
-    local ft = (font) and font or lg.getFont()
-    lg.push()
-    lg.translate(self.x, self.y)
-    local tcol = (self.active) and self.colactive or self.col
-    lg.setColor(.25, .25, .25)
-    lg.rectangle("fill", 3, 3, self.w, self.h + self.thgt)
-    lg.setColor(tcol)
-    lg.rectangle("fill", 0, 0, self.w, self.thgt)
-    lg.setColor(1, 0, 0)
-    lg.rectangle("fill", self.w - self.thgt, 0, self.thgt, self.thgt)
-    lg.setColor(self.colbg)
-    lg.rectangle("fill", 0, 0 + self.thgt, self.w, self.h)
-    --TODO: Truncate text on overflow
-    lg.setColor(ctr(tcol), ctr(tcol), ctr(tcol), (#tcol >= 4) and tcol[4] or 1)
-    lg.print(self.title, ft, 4, 0 + ((self.thgt / 2) - ft:getHeight() / 2))
-    lg.pop()
+function lvwm.draw(tab, font)
+    local mx, my = lm.getPosition()
+    for i = #tab, 1, -1 do
+        local wm = tab[i]
+        local ft = (font) and font or lg.getFont()
+        lg.push()
+        lg.translate(wm.x, wm.y)
+        local tcol = (wm.active) and wm.colactive or wm.col
+        lg.setColor(.25, .25, .25)
+        lg.rectangle("fill", 3, 3, wm.w, wm.h + wm.thgt)
+        lg.setColor(tcol)
+        lg.rectangle("fill", 0, 0, wm.w, wm.thgt)
+        lg.setColor(
+            (aabb(mx, my, 1, 1, wm.x + (wm.w - wm.thgt), wm.y, wm.thgt, wm.thgt) and (lm.isDown(1) and .65 or .75) or 1),
+            0, 0)
+        lg.rectangle("fill", wm.w - wm.thgt, 0, wm.thgt, wm.thgt)
+        lg.setColor(wm.colbg)
+        lg.rectangle("fill", 0, 0 + wm.thgt, wm.w, wm.h)
+        --TODO: Truncate text on overflow
+        lg.setColor(ctr(tcol), ctr(tcol), ctr(tcol), (#tcol >= 4) and tcol[4] or 1)
+
+        lg.stencil(function()
+            lg.rectangle("fill", 0, 0, wm.w - wm.thgt - 4, wm.thgt)
+        end, "replace", 1)
+        lg.setStencilTest("greater", 0)
+        lg.print(wm.id .. wm.title .. ", " .. wm.zidx, ft, 4, 0 + ((wm.thgt / 2) - ft:getHeight() / 2))
+        lg.setStencilTest()
+        lg.pop()
+    end
+end
+
+function lvwm:vars()
+    return {
+        curr_idx = 0,
+        curr_id = 0
+    }
 end
 
 return lvwm
