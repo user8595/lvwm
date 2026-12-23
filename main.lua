@@ -15,9 +15,9 @@ local function concatpairs(tab, sep)
 end
 
 function love.load()
-    for i = 1, 2, 1 do
+    for i = 1, 9, 1 do
         table.insert(window,
-            lvwm(i, (140 * (i - 1)) + 70, 70, 120, 120, 40, 40, "window #" .. i, 20, { .5, .5, .5 }, { .8, .8, .8 },
+            lvwm(i, (140 * (i - 1)) + 50, 50, 120, 120, 10, 10, "window #" .. i, 20, { .5, .5, .5 }, { .8, .8, .8 },
                 { .3, .3, .3 }, tests(), true))
     end
 end
@@ -44,7 +44,8 @@ function love.keypressed(k)
     lvwm.keypressed(window, k)
     if k == "space" then
         table.insert(window,
-            lvwm(#window + 1, (140 * (#window % 10)) + 50, 50 + (160 * (math.ceil((#window + 1) / 10) - 1)), 120, 120, 40, 40,
+            lvwm(#window + 1, (140 * (#window % 9)) + 50, 50 + (160 * (math.ceil((#window + 1) / 9) - 1)), 120, 120, 40,
+                40,
                 "window #" .. #window + 1, 20, { .5, .5, .5 }, { .8, .8, .8 },
                 { .3, .3, .3 }, tests(), true))
     end
@@ -64,6 +65,6 @@ end
 function love.draw()
     lvwm.draw(window)
     love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.print(
-        string.format("%g FPS\n%g windows\n%s", love.timer.getFPS(), #window, concatpairs(whdlr, "\n")), 10, 10)
+    love.graphics.print(string.format("%g FPS\n%g windows", love.timer.getFPS(), #window), 10, 10)
+    love.graphics.printf(concatpairs(whdlr, "\n"), 0, 10, love.graphics.getWidth() - 10, "right")
 end

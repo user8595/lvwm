@@ -2,6 +2,7 @@
 -- alpha for now
 
 local lg, lk, lm = love.graphics, love.keyboard, love.mouse
+local table = table
 local lvwm = require "lua.classic.classic":extend()
 
 -- https://stackoverflow.com/a/1855903
@@ -57,7 +58,7 @@ function lvwm:new(id, x, y, w, h, mw, mh, title, thgt, col, colactive, colbg, sc
     self.resizemode = 1
     --TODO: Implement window ordering
     -- smaller = higher, larger = lower
-    self.zidx = self.id
+    self.zidx = 1
 end
 
 function lvwm:getid(title)
@@ -106,7 +107,8 @@ function lvwm.mousepressed(tab, vars, x, y, b, presses)
 
     if vars.curr_idx > 0 and vars.curr_idx <= #tab or prev_focused_window_idx > 0 and prev_focused_window_idx <= #tab then
         local wm = tab[vars.curr_idx]
-        print(vars.curr_id .. ", " .. vars.curr_idx)
+        print("prev idx: " .. prev_focused_window_idx)
+        print("current id: " .. vars.curr_id .. ", current id: " .. vars.curr_idx)
         local last_wm = tab[prev_focused_window_idx]
         if next(tab) ~= nil then
             if b == 1 then
@@ -126,7 +128,6 @@ function lvwm.mousepressed(tab, vars, x, y, b, presses)
                     last_wm.zidx = last_wm.zidx + 1
                 end
                 if aabb(x, y, 1, 1, wm.x, wm.y, wm.w, wm.h + wm.thgt) then
-                    --TODO: Finish z-indexing function
                     wm.zidx = 1
                     wm.active = true
                 end
@@ -191,14 +192,22 @@ function lvwm.keyreleased(tab, k)
 end
 
 function lvwm.update(tab, dt)
+    table.sort(tab, function(a, b)
+        if a.zidx == b.zidx then
+            b.zidx = b.zidx + 1
+        end
+        return a.zidx < b.zidx
+    end)
+
     for i = #tab, 1, -1 do
         local mx, my = lm.getPosition()
         local wm = tab[i]
-        --TODO: Fix cursors not changing on windows with idx. > 1
         if aabb(mx, my, 1, 1, wm.x, wm.y + wm.h + wm.thgt - 10, 10, 10) then
             lm.setCursor(lm.getSystemCursor("sizenesw"))
+            break
         elseif aabb(mx, my, 1, 1, wm.x + wm.w - 10, wm.y + wm.h + wm.thgt - 10, 10, 10) then
             lm.setCursor(lm.getSystemCursor("sizenwse"))
+            break
         else
             lm.setCursor(lm.getSystemCursor("arrow"))
         end
@@ -207,12 +216,14 @@ end
 
 function lvwm.draw(tab, font)
     local mx, my = lm.getPosition()
+    ---@type love.Font
+    local ft = (font) and font or lg.getFont()
     for i = #tab, 1, -1 do
         local wm = tab[i]
-        local ft = (font) and font or lg.getFont()
+        local tcol = (wm.active) and wm.colactive or wm.col
+        local tstr = (arg[#arg] == "--lvwm-debug") and wm.id .. wm.title .. ", " .. wm.zidx or wm.title
         lg.push()
         lg.translate(wm.x, wm.y)
-        local tcol = (wm.active) and wm.colactive or wm.col
         lg.setColor(.25, .25, .25)
         lg.rectangle("fill", 3, 3, wm.w, wm.h + wm.thgt)
         lg.setColor(tcol)
@@ -226,12 +237,19 @@ function lvwm.draw(tab, font)
         lg.setColor(ctr(tcol), ctr(tcol), ctr(tcol), (#tcol >= 4) and tcol[4] or 1)
 
         lg.stencil(function()
-            lg.rectangle("fill", 0, 0, wm.w - wm.thgt - 4, wm.thgt)
+            lg.rectangle("fill", 0, 0, wm.w - wm.thgt, wm.thgt)
         end, "replace", 1)
         lg.setStencilTest("greater", 0)
-        lg.print((arg[#arg] == "--lvwm-debug") and wm.id .. wm.title .. ", " .. wm.zidx or wm.title, ft, 4,
-        0 + ((wm.thgt / 2) - ft:getHeight() / 2))
+        lg.print(tstr, ft, 4,
+            0 + ((wm.thgt / 2) - ft:getHeight() / 2))
         lg.setStencilTest()
+
+        if ft:getWidth(tstr) >= wm.w - wm.thgt - 4 then
+            local frac = (ctr(tcol) == 0) and 6 or 4
+            lg.setColor(ctr(tcol), ctr(tcol), ctr(tcol), (#tcol >= 4) and tcol[4] / frac or 1 / frac)
+            lg.rectangle("fill", wm.w - wm.thgt - 4, -0, 4, wm.thgt)
+        end
+
         lg.pop()
     end
 end
