@@ -23,7 +23,6 @@ function love.load()
 end
 
 function love.mousepressed(x, y, b, presses)
-    -- oh my GOD
     lvwm.mousepressed(window, whdlr, x, y, b, presses)
 end
 

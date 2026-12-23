@@ -191,9 +191,10 @@ function lvwm.keyreleased(tab, k)
 end
 
 function lvwm.update(tab, dt)
-    local mx, my = lm.getPosition()
     for i = #tab, 1, -1 do
+        local mx, my = lm.getPosition()
         local wm = tab[i]
+        --TODO: Fix cursors not changing on windows with idx. > 1
         if aabb(mx, my, 1, 1, wm.x, wm.y + wm.h + wm.thgt - 10, 10, 10) then
             lm.setCursor(lm.getSystemCursor("sizenesw"))
         elseif aabb(mx, my, 1, 1, wm.x + wm.w - 10, wm.y + wm.h + wm.thgt - 10, 10, 10) then
@@ -222,14 +223,14 @@ function lvwm.draw(tab, font)
         lg.rectangle("fill", wm.w - wm.thgt, 0, wm.thgt, wm.thgt)
         lg.setColor(wm.colbg)
         lg.rectangle("fill", 0, 0 + wm.thgt, wm.w, wm.h)
-        --TODO: Truncate text on overflow
         lg.setColor(ctr(tcol), ctr(tcol), ctr(tcol), (#tcol >= 4) and tcol[4] or 1)
 
         lg.stencil(function()
             lg.rectangle("fill", 0, 0, wm.w - wm.thgt - 4, wm.thgt)
         end, "replace", 1)
         lg.setStencilTest("greater", 0)
-        lg.print(wm.id .. wm.title .. ", " .. wm.zidx, ft, 4, 0 + ((wm.thgt / 2) - ft:getHeight() / 2))
+        lg.print((arg[#arg] == "--lvwm-debug") and wm.id .. wm.title .. ", " .. wm.zidx or wm.title, ft, 4,
+        0 + ((wm.thgt / 2) - ft:getHeight() / 2))
         lg.setStencilTest()
         lg.pop()
     end
