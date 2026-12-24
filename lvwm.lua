@@ -93,7 +93,7 @@ function lvwm.mousepressed(tab, vars, x, y, b, presses)
     prev_focused_window_idx = (prev_focused_window_idx <= #tab) and prev_focused_window_idx or 0
     for i = #tab, 1, -1 do
         local wm = tab[i]
-        if aabb(x, y, 1, 1, wm.x, wm.y, wm.w, wm.h + wm.thgt + 50) then
+        if aabb(x, y, 1, 1, wm.x, wm.y, wm.w, wm.h + wm.thgt) then
             local last_wm = tab[prev_focused_window_idx]
             if prev_focused_window_idx ~= 0 then
                 last_wm.active = false
@@ -193,7 +193,7 @@ end
 
 function lvwm.update(tab, dt)
     table.sort(tab, function(a, b)
-        if a.zidx == b.zidx then
+        if a.zidx == b.zidx and a.id ~= b.id then
             b.zidx = b.zidx + 1
         end
         return a.zidx < b.zidx
@@ -218,20 +218,25 @@ function lvwm.draw(tab, font)
     local mx, my = lm.getPosition()
     ---@type love.Font
     local ft = (font) and font or lg.getFont()
+    lg.setColor(1, 1, 1, 1)
     for i = #tab, 1, -1 do
         local wm = tab[i]
         local tcol = (wm.active) and wm.colactive or wm.col
         local tstr = (arg[#arg] == "--lvwm-debug") and wm.id .. wm.title .. ", " .. wm.zidx or wm.title
         lg.push()
         lg.translate(wm.x, wm.y)
-        lg.setColor(.25, .25, .25)
-        lg.rectangle("fill", 3, 3, wm.w, wm.h + wm.thgt)
+        lg.setColor(tcol)
+        lg.setLineWidth(1)
+        lg.setLineWidth(2.85)
+        lg.rectangle("line", 0, 0, wm.w, wm.thgt + wm.h)
+        lg.setLineWidth(1)
         lg.setColor(tcol)
         lg.rectangle("fill", 0, 0, wm.w, wm.thgt)
         lg.setColor(
             (aabb(mx, my, 1, 1, wm.x + (wm.w - wm.thgt), wm.y, wm.thgt, wm.thgt) and (lm.isDown(1) and .65 or .75) or 1),
             0, 0)
-        lg.rectangle("fill", wm.w - wm.thgt, 0, wm.thgt, wm.thgt)
+        lg.rectangle("fill", wm.w - ((wm.w > wm.thgt) and wm.thgt or wm.w), 0, (wm.w > wm.thgt) and wm.thgt or wm.w,
+            wm.thgt)
         lg.setColor(wm.colbg)
         lg.rectangle("fill", 0, 0 + wm.thgt, wm.w, wm.h)
         lg.setColor(ctr(tcol), ctr(tcol), ctr(tcol), (#tcol >= 4) and tcol[4] or 1)
@@ -240,11 +245,10 @@ function lvwm.draw(tab, font)
             lg.rectangle("fill", 0, 0, wm.w - wm.thgt, wm.thgt)
         end, "replace", 1)
         lg.setStencilTest("greater", 0)
-        lg.print(tstr, ft, 4,
-            0 + ((wm.thgt / 2) - ft:getHeight() / 2))
+        lg.print(tstr, ft, 4, 0 + ((wm.thgt / 2) - ft:getHeight() / 2))
         lg.setStencilTest()
 
-        if ft:getWidth(tstr) >= wm.w - wm.thgt - 4 then
+        if ft:getWidth(tstr) >= wm.w - wm.thgt - 4 and wm.w - wm.thgt - 4 > 0 then
             local frac = (ctr(tcol) == 0) and 6 or 4
             lg.setColor(ctr(tcol), ctr(tcol), ctr(tcol), (#tcol >= 4) and tcol[4] / frac or 1 / frac)
             lg.rectangle("fill", wm.w - wm.thgt - 4, -0, 4, wm.thgt)
