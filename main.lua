@@ -1,6 +1,7 @@
 local pairs = pairs
 local tests = require "lua.tests":extend()
 local lvwm = require "lvwm":extend()
+
 local tclear = require("table.clear")
 local whdlr = lvwm:vars()
 local window = {}
@@ -17,8 +18,8 @@ end
 function love.load()
     for i = 1, 9, 1 do
         table.insert(window,
-            lvwm(i, (140 * (i - 1)) + 50, 50, 120, 120, 10, 10, "window #" .. i, 20, { .5, .5, .5 }, { .8, .8, .8 },
-                { .3, .3, .3 }, tests(), true))
+            lvwm((140 * (i - 1)) + 50, 50, 120, 120, 40, 40, "window #" .. i, 20, { .5, .5, .5 }, { .8, .8, .8 },
+                { .3, .3, .3 }, tests(), (i % 2 ~= 0) and true or false))
     end
 end
 
@@ -31,7 +32,7 @@ function love.mousereleased(x, y, b, presses)
 end
 
 function love.mousemoved(x, y, dx, dy)
-    lvwm.mousemoved(window, x, y, dx, dy)
+    lvwm.mousemoved(window, whdlr, x, y, dx, dy)
 end
 
 function love.keypressed(k)
@@ -41,10 +42,17 @@ function love.keypressed(k)
     if k == "f11" then
         love.window.setFullscreen(not love.window.getFullscreen() and true or false)
     end
-    lvwm.keypressed(window, k)
-    if k == "space" then
+    lvwm.keypressed(window, whdlr, k)
+    if k == "z" then
         table.insert(window,
-            lvwm(#window + 1, (140 * (#window % 9)) + 50, 50 + (160 * (math.ceil((#window + 1) / 9) - 1)), 120, 120, 40,
+            lvwm((140 * (#window % 9)) + 50, 50 + (160 * (math.ceil((#window + 1) / 9) - 1)), 120, 120, 40,
+                40,
+                "window #" .. #window + 1, 20, { .5, .5, .5 }, { .8, .8, .8 },
+                { .3, .3, .3 }, tests(), false))
+    end
+    if k == "x" then
+        table.insert(window,
+            lvwm((140 * (#window % 9)) + 50, 50 + (160 * (math.ceil((#window + 1) / 9) - 1)), 120, 120, 40,
                 40,
                 "window #" .. #window + 1, 20, { .5, .5, .5 }, { .8, .8, .8 },
                 { .3, .3, .3 }, tests(), true))
@@ -55,15 +63,15 @@ function love.keypressed(k)
 end
 
 function love.keyreleased(k)
-    lvwm.keyreleased(window, k)
+    lvwm.keyreleased(window, whdlr, k)
 end
 
 function love.update(dt)
-    lvwm.update(window, dt)
+    lvwm.update(window, whdlr, dt)
 end
 
 function love.draw()
-    lvwm.draw(window)
+    lvwm.draw(window, whdlr)
     love.graphics.setColor(1, 1, 1, 1)
     love.graphics.print(string.format("%g FPS\n%g windows", love.timer.getFPS(), #window), 10, 10)
     love.graphics.printf(concatpairs(whdlr, "\n"), 0, 10, love.graphics.getWidth() - 10, "right")

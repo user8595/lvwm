@@ -16,7 +16,6 @@ local function aabb(x1, y1, w1, h1, x2, y2, w2, h2)
 end
 
 ---creates new window object
----@param id integer
 ---@param x integer
 ---@param y integer
 ---@param w integer
@@ -30,17 +29,13 @@ end
 ---@param colbg table
 ---@param scene table -- should be a class object
 ---@param resize boolean
-function lvwm:new(id, x, y, w, h, mw, mh, title, thgt, col, colactive, colbg, scene, resize)
-    if not id then
-        error("window object does not have id number (id: " .. id .. ")", 0)
-    end
-    self.id = id
+function lvwm:new(x, y, w, h, mw, mh, title, thgt, col, colactive, colbg, scene, resize)
     self.x = x or 0
     self.y = y or 0
     self.w = w or 0
     self.h = h or 0
-    self.mw = mw or 1
-    self.mh = mh or 1
+    self.mw = (mw > 1) and mw or 1
+    self.mh = (mh > 1) and mh or 1
     self.title = title
     self.thgt = thgt
     self.col = (col) and col or { 1, 1, 1, 1 }
@@ -56,13 +51,6 @@ function lvwm:new(id, x, y, w, h, mw, mh, title, thgt, col, colactive, colbg, sc
     self.ismove = false
     self.isresize = false
     self.resizemode = 1
-    --TODO: Implement window ordering
-    -- smaller = higher, larger = lower
-    self.zidx = 1
-end
-
-function lvwm:getid(title)
-    return self.id
 end
 
 function lvwm:getpos()
@@ -88,48 +76,56 @@ end
 -- *** [ loop functions ] *** --
 
 function lvwm.mousepressed(tab, vars, x, y, b, presses)
-    -- for use with z indexing (incomplete)
     local prev_focused_window_idx = vars.curr_idx
-    prev_focused_window_idx = (prev_focused_window_idx <= #tab) and prev_focused_window_idx or 0
     for i = #tab, 1, -1 do
         local wm = tab[i]
         if aabb(x, y, 1, 1, wm.x, wm.y, wm.w, wm.h + wm.thgt) then
-            local last_wm = tab[prev_focused_window_idx]
-            if prev_focused_window_idx ~= 0 then
-                last_wm.active = false
+            if prev_focused_window_idx > 1 and prev_focused_window_idx < #tab then
+                local last_wm = tab[prev_focused_window_idx]
+                if prev_focused_window_idx ~= 0 then
+                    last_wm.active = false
+                end
             end
-            vars.curr_id = wm:getid()
             vars.curr_idx = i
         else
             wm.active = false
         end
     end
 
+    -- window handling
+    local wm = tab[vars.curr_idx]
+    if arg[# arg] == "--lvwm-debug" then
+        
+    end
+    print("prev idx: " .. prev_focused_window_idx .. ", curr. idx: " .. vars.curr_idx .. "tab. length: " .. #tab)
     if vars.curr_idx > 0 and vars.curr_idx <= #tab or prev_focused_window_idx > 0 and prev_focused_window_idx <= #tab then
-        local wm = tab[vars.curr_idx]
-        print("prev idx: " .. prev_focused_window_idx)
-        print("current id: " .. vars.curr_id .. ", current id: " .. vars.curr_idx)
-        local last_wm = tab[prev_focused_window_idx]
         if next(tab) ~= nil then
             if b == 1 then
                 if aabb(x, y, 1, 1, wm.x, wm.y, wm.w - wm.thgt, wm.thgt) then
                     wm.ismove = true
                 end
                 -- might improve later
-                if aabb(x, y, 1, 1, wm.x, wm.y + wm.h + wm.thgt - 10, 10, 10) then
-                    wm.isresize = true
-                    wm.resizemode = 1
-                end
-                if aabb(x, y, 1, 1, wm.x + wm.w - 10, wm.y + wm.h + wm.thgt - 10, 10, 10) then
-                    wm.isresize = true
-                    wm.resizemode = 2
-                end
-                if prev_focused_window_idx > 0 and prev_focused_window_idx ~= vars.curr_idx then
-                    last_wm.zidx = last_wm.zidx + 1
+                if wm.resize then
+                    if aabb(x, y, 1, 1, wm.x, wm.y + wm.h + wm.thgt - 10, 10, 10) then
+                        wm.isresize = true
+                        wm.resizemode = 1
+                    end
+                    if aabb(x, y, 1, 1, wm.x + wm.w - 10, wm.y + wm.h + wm.thgt - 10, 10, 10) then
+                        wm.isresize = true
+                        wm.resizemode = 2
+                    end
                 end
                 if aabb(x, y, 1, 1, wm.x, wm.y, wm.w, wm.h + wm.thgt) then
-                    wm.zidx = 1
+                    -- messy algorithm but good for now
+                    if prev_focused_window_idx > 0 and #tab > 1 then
+                        tab[vars.curr_idx], tab[1] = tab[1], tab[vars.curr_idx]
+                    end
                     wm.active = true
+                end
+            end
+            if wm.active then
+                if wm.scene then
+                    wm.scene:mousepressed(x - wm.x, y - wm.y, b, presses)
                 end
             end
         end
@@ -152,9 +148,17 @@ function lvwm.mousereleased(tab, vars, x, y, b, presses)
             table.remove(tab, i)
         end
     end
+    if vars.curr_idx > 0 and vars.curr_idx <= #tab then
+        local wm = tab[vars.curr_idx]
+        if wm.active then
+            if wm.scene then
+                wm.scene:mousereleased(x - wm.x, y - wm.y, b, presses)
+            end
+        end
+    end
 end
 
-function lvwm.mousemoved(tab, x, y, dx, dy)
+function lvwm.mousemoved(tab, vars, x, y, dx, dy)
     for i = #tab, 1, -1 do
         local wm = tab[i]
         if wm.active then
@@ -162,7 +166,7 @@ function lvwm.mousemoved(tab, x, y, dx, dy)
                 if wm.ismove then
                     wm:setpos(wm.x + dx, wm.y + dy)
                 end
-                if wm.isresize then
+                if wm.isresize and wm.resize then
                     if wm.resizemode == 1 then
                         if wm.w > wm.mw then
                             wm.x = wm.x + dx
@@ -172,49 +176,67 @@ function lvwm.mousemoved(tab, x, y, dx, dy)
                     elseif wm.resizemode == 2 then
                         wm:setsize((wm.w >= wm.mw) and wm.w + dx or wm.mw,
                             (wm.h >= wm.mh) and wm.h + dy or wm.mh)
+                    elseif wm.resizemode == 3 then
+                    elseif wm.resizemode == 4 then
                     end
                 end
             end
         end
     end
-end
-
-function lvwm.keypressed(tab, k)
-    for i = #tab, 1, -1 do
-        local wm = tab[i]
-    end
-end
-
-function lvwm.keyreleased(tab, k)
-    for i = #tab, 1, -1 do
-        local wm = tab[i]
-    end
-end
-
-function lvwm.update(tab, dt)
-    table.sort(tab, function(a, b)
-        if a.zidx == b.zidx and a.id ~= b.id then
-            b.zidx = b.zidx + 1
+    if vars.curr_idx > 0 and vars.curr_idx <= #tab then
+        local wm = tab[vars.curr_idx]
+        if wm.active then
+            if wm.scene then
+                wm.scene:mousemoved(x - wm.x, y - wm.y, dx, dy)
+            end
         end
-        return a.zidx < b.zidx
-    end)
+    end
+end
 
+function lvwm.keypressed(tab, vars, k)
+    if vars.curr_idx > 0 and vars.curr_idx <= #tab then
+        local wm = tab[vars.curr_idx]
+        if wm.active then
+            if wm.scene then
+                wm.scene:keypressed(k)
+            end
+        end
+    end
+end
+
+function lvwm.keyreleased(tab, vars, k)
+    if vars.curr_idx > 0 and vars.curr_idx <= #tab then
+        local wm = tab[vars.curr_idx]
+        if wm.active then
+            if wm.scene then
+                wm.scene:keyreleased(k)
+            end
+        end
+    end
+end
+
+function lvwm.update(tab, vars, dt)
     for i = #tab, 1, -1 do
         local mx, my = lm.getPosition()
         local wm = tab[i]
-        if aabb(mx, my, 1, 1, wm.x, wm.y + wm.h + wm.thgt - 10, 10, 10) then
-            lm.setCursor(lm.getSystemCursor("sizenesw"))
-            break
-        elseif aabb(mx, my, 1, 1, wm.x + wm.w - 10, wm.y + wm.h + wm.thgt - 10, 10, 10) then
-            lm.setCursor(lm.getSystemCursor("sizenwse"))
-            break
-        else
-            lm.setCursor(lm.getSystemCursor("arrow"))
+        if wm.resize then
+            if aabb(mx, my, 1, 1, wm.x, wm.y + wm.h + wm.thgt - 10, 10, 10) then
+                lm.setCursor(lm.getSystemCursor("sizenesw"))
+                break
+            elseif aabb(mx, my, 1, 1, wm.x + wm.w - 10, wm.y + wm.h + wm.thgt - 10, 10, 10) then
+                lm.setCursor(lm.getSystemCursor("sizenwse"))
+                break
+            else
+                lm.setCursor(lm.getSystemCursor("arrow"))
+            end
+        end
+        if wm.scene then
+            wm.scene:update(dt)
         end
     end
 end
 
-function lvwm.draw(tab, font)
+function lvwm.draw(tab, vars, font)
     local mx, my = lm.getPosition()
     ---@type love.Font
     local ft = (font) and font or lg.getFont()
@@ -222,7 +244,7 @@ function lvwm.draw(tab, font)
     for i = #tab, 1, -1 do
         local wm = tab[i]
         local tcol = (wm.active) and wm.colactive or wm.col
-        local tstr = (arg[#arg] == "--lvwm-debug") and wm.id .. wm.title .. ", " .. wm.zidx or wm.title
+        local tstr = (arg[#arg] == "--lvwm-debug") and "#" .. i .. wm.title or wm.title
         lg.push()
         lg.translate(wm.x, wm.y)
         lg.setColor(tcol)
@@ -232,15 +254,21 @@ function lvwm.draw(tab, font)
         lg.setLineWidth(1)
         lg.setColor(tcol)
         lg.rectangle("fill", 0, 0, wm.w, wm.thgt)
-        lg.setColor(
-            (aabb(mx, my, 1, 1, wm.x + (wm.w - wm.thgt), wm.y, wm.thgt, wm.thgt) and (lm.isDown(1) and .65 or .75) or 1),
-            0, 0)
-        lg.rectangle("fill", wm.w - ((wm.w > wm.thgt) and wm.thgt or wm.w), 0, (wm.w > wm.thgt) and wm.thgt or wm.w,
-            wm.thgt)
         lg.setColor(wm.colbg)
         lg.rectangle("fill", 0, 0 + wm.thgt, wm.w, wm.h)
+        lg.push()
+        lg.translate(0, wm.thgt)
+        if wm.scene then
+            lg.setColor(1, 1, 1, 1)
+            lg.stencil(function()
+                lg.rectangle("fill", 0, 0, wm.w, wm.h)
+            end, "replace", 1)
+            lg.setStencilTest("greater", 0)
+            wm.scene:draw()
+            lg.setStencilTest()
+        end
+        lg.pop()
         lg.setColor(ctr(tcol), ctr(tcol), ctr(tcol), (#tcol >= 4) and tcol[4] or 1)
-
         lg.stencil(function()
             lg.rectangle("fill", 0, 0, wm.w - wm.thgt, wm.thgt)
         end, "replace", 1)
@@ -248,11 +276,17 @@ function lvwm.draw(tab, font)
         lg.print(tstr, ft, 4, 0 + ((wm.thgt / 2) - ft:getHeight() / 2))
         lg.setStencilTest()
 
-        if ft:getWidth(tstr) >= wm.w - wm.thgt - 4 and wm.w - wm.thgt - 4 > 0 then
+        if ft:getWidth(tstr) >= wm.w - wm.thgt - 4 then
             local frac = (ctr(tcol) == 0) and 6 or 4
             lg.setColor(ctr(tcol), ctr(tcol), ctr(tcol), (#tcol >= 4) and tcol[4] / frac or 1 / frac)
-            lg.rectangle("fill", wm.w - wm.thgt - 4, -0, 4, wm.thgt)
+            lg.rectangle("fill", (wm.w - wm.thgt - 4 > 0) and wm.w - wm.thgt - 4 or 0, -0,
+                (wm.w - wm.thgt - 4 > 0) and 4 or wm.w, wm.thgt)
         end
+        lg.setColor(
+            (aabb(mx, my, 1, 1, wm.x + ((wm.w > wm.thgt) and wm.w - wm.thgt or 0), wm.y, (wm.w > wm.thgt) and wm.thgt or wm.w, wm.thgt) and (lm.isDown(1) and .65 or .75) or 1),
+            0, 0)
+        lg.rectangle("fill", (wm.w > wm.thgt) and wm.w - wm.thgt or 0, 0, (wm.w > wm.thgt) and wm.thgt or wm.w,
+            wm.thgt)
 
         lg.pop()
     end
@@ -261,7 +295,6 @@ end
 function lvwm:vars()
     return {
         curr_idx = 0,
-        curr_id = 0
     }
 end
 
