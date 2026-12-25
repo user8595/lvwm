@@ -16,10 +16,10 @@ local function concatpairs(tab, sep)
 end
 
 function love.load()
-    for i = 1, 9, 1 do
+    for i = 1, 8, 1 do
         table.insert(window,
-            lvwm((140 * (i - 1)) + 50, 50, 120, 120, 40, 40, "window #" .. i, 20, { .5, .5, .5 }, { .8, .8, .8 },
-                { .3, .3, .3 }, tests(), (i % 2 ~= 0) and true or false))
+            lvwm((160 * (i - 1)) + 50, 50, 140, 120, 140, 120, "window #" .. i, nil, 20, { .5, .5, .5 }, { .8, .8, .8 },
+                { .3, .3, .3 }, { 1, .5, .5 }, tests(120, 120), (i % 2 ~= 0) and true or false))
     end
 end
 
@@ -45,17 +45,17 @@ function love.keypressed(k)
     lvwm.keypressed(window, whdlr, k)
     if k == "z" then
         table.insert(window,
-            lvwm((140 * (#window % 9)) + 50, 50 + (160 * (math.ceil((#window + 1) / 9) - 1)), 120, 120, 40,
-                40,
-                "window #" .. #window + 1, 20, { .5, .5, .5 }, { .8, .8, .8 },
-                { .3, .3, .3 }, tests(), false))
+            lvwm((160 * (#window % 8)) + 50, 50 + (160 * (math.ceil((#window + 1) / 8) - 1)), 140, 120, 140,
+                120,
+                "window #" .. #window + 1, nil, 20, { .5, .5, .5 }, { .8, .8, .8 },
+                { .3, .3, .3 }, { 1, .5, .5 }, tests(120, 120), false))
     end
     if k == "x" then
         table.insert(window,
-            lvwm((140 * (#window % 9)) + 50, 50 + (160 * (math.ceil((#window + 1) / 9) - 1)), 120, 120, 40,
-                40,
-                "window #" .. #window + 1, 20, { .5, .5, .5 }, { .8, .8, .8 },
-                { .3, .3, .3 }, tests(), true))
+            lvwm((160 * (#window % 8)) + 50, 50 + (160 * (math.ceil((#window + 1) / 8) - 1)), 140, 120, 140,
+                120,
+                "window #" .. #window + 1, nil, 20, { .5, .5, .5 }, { .8, .8, .8 },
+                { .3, .3, .3 }, { 1, .5, .5 }, tests(120, 120), true))
     end
     if k == "c" then
         tclear(window)
