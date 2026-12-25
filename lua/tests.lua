@@ -55,7 +55,7 @@ function tests:mousemoved(x, y, dx, dy)
             else
                 self.col_slider = self.col_slider + dx
             end
-            self.boxrand[2] = self.col_slider / 70
+            self.boxrand[2] = self.col_slider / (70 - 70 / 10)
         end
     end
 end
