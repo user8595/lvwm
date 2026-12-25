@@ -1,6 +1,6 @@
 local pairs = pairs
-local tests = require "lua.tests":extend()
-local lvwm = require "lvwm":extend()
+local tests = require "lua.tests"
+local lvwm = require "lvwm"
 
 local tclear = require("table.clear")
 local whdlr = lvwm:vars()
@@ -36,13 +36,13 @@ function love.mousemoved(x, y, dx, dy)
 end
 
 function love.keypressed(k)
+    lvwm.keypressed(window, whdlr, k)
     if k == "escape" then
         love.event.quit(0)
     end
     if k == "f11" then
         love.window.setFullscreen(not love.window.getFullscreen() and true or false)
     end
-    lvwm.keypressed(window, whdlr, k)
     if k == "z" then
         table.insert(window,
             lvwm((160 * (#window % 8)) + 50, 50 + (160 * (math.ceil((#window + 1) / 8) - 1)), 140, 120, 140,
