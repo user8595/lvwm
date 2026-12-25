@@ -14,8 +14,12 @@ local function aabb(x1, y1, w1, h1, x2, y2, w2, h2)
     return x1 < x2 + w2 and x1 + w1 > x2 and y1 < y2 + h2 and y1 + h1 > y2
 end
 
-local function clamp(min, val, max)
-    return math.max(min, math.min(val, max));
+local function clamp(min, x, max)
+    if x >= min then
+        if x <= max then return x end
+        return max
+    end
+    return min
 end
 
 ---creates new window object
@@ -205,6 +209,11 @@ function lvwm.mousemoved(tab, vars, x, y, dx, dy)
                         wm:setsize(clamp(wm.mw, wm.w + dx, math.huge), clamp(wm.mh, wm.h + dy, math.huge))
                         if wm.scene.onwmresize then
                             wm.scene:onwmresize(clamp(wm.mw, wm_w + dx, math.huge), clamp(wm.mh, wm_h + dy, math.huge))
+                        end
+                        if wm.xinvoff + dx >= wm.x then
+                            wm.xinvoff = wm.xinvoff + dx
+                        else
+                            wm.xinvoff = wm.x
                         end
                     elseif wm.resizemode == 3 then
                     elseif wm.resizemode == 4 then
