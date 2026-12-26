@@ -23,11 +23,12 @@ end
 
 function tests:onwmresize(w, h)
     self.wm_w, self.wm_h = w, h
-    if self.col_slider >= self.wm_h then
-        self.col_slider = self.wm_h - 20
-    elseif self.col_slider < 0 then
-        self.col_slider = 0
-    end
+end
+
+function tests:update(dt)
+end
+
+function tests:fgupdate(dt, wx, wy)
 end
 
 function tests:mousepressed(x, y, b, presses)
@@ -65,10 +66,6 @@ function tests:keypressed(k)
 end
 
 function tests:keyreleased(k)
-
-end
-
-function tests:update(dt)
 
 end
 

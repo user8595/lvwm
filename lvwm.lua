@@ -217,6 +217,8 @@ function lvwm.mousemoved(tab, vars, x, y, dx, dy)
                         end
                     elseif wm.resizemode == 3 then
                     elseif wm.resizemode == 4 then
+                    elseif wm.resizemode == 5 then
+                    elseif wm.resizemode == 6 then
                     end
                 end
             end
@@ -269,6 +271,14 @@ function lvwm.update(tab, vars, dt)
             wm.scene:update(dt)
         end
     end
+    if vars.curr_idx > 0 and vars.curr_idx <= #tab then
+        local wm = tab[vars.curr_idx]
+        if wm.active then
+            if wm.scene.fgupdate then
+                wm.scene:fgupdate(dt, wm.x, wm.y + wm.thgt)
+            end
+        end
+    end
 end
 
 function lvwm.draw(tab, vars)
@@ -316,7 +326,6 @@ function lvwm.draw(tab, vars)
         lg.setColor(wm.colclose[1] / tc, wm.colclose[2] / tc, wm.colclose[3] / tc, wm.colclose[4])
         lg.rectangle("fill", (wm.w > wm.thgt) and wm.w - wm.thgt or 0, 0, (wm.w > wm.thgt) and wm.thgt or wm.w,
             wm.thgt)
-
         lg.pop()
     end
 end
