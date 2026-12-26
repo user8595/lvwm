@@ -126,17 +126,18 @@ function lvwm.mousepressed(tab, vars, x, y, b, presses)
                     wm.ismove = true
                 end
                 -- might improve later
-                if wm.resize then
-                    if aabb(x, y, 1, 1, wm.x - owd / 2, wm.y + wm.h + wm.thgt - ((10 - owd) / 2), 10, 10) then
+                if wm.resize and not aabb(x, y, 1, 1, wm.x + ((wm.w > wm.thgt) and wm.w - wm.thgt or 0), wm.y,
+                        (wm.w > wm.thgt) and wm.thgt or wm.w, wm.thgt) and not aabb(x, y, 1, 1, wm.x, wm.y + wm.thgt, wm.w, wm.h) then
+                    if aabb(x, y, 1, 1, wm.x - (10 + owd) / 2, wm.y + wm.h + wm.thgt - ((10 - owd) / 2), 10, 10) then
                         wm.isresize = true
                         wm.resizemode = 1
-                    elseif aabb(x, y, 1, 1, wm.x + wm.w - ((10 - owd) / 2), wm.y + wm.h + wm.thgt - ((10 - owd) / 2), 10, 10) then
+                    elseif aabb(x, y, 1, 1, wm.x + wm.w - (10 - owd) / 2, wm.y + wm.h + wm.thgt - ((10 - owd) / 2), 10, 10) then
                         wm.isresize = true
                         wm.resizemode = 2
-                    elseif aabb(x, y, 1, 1, wm.x - owd / 2, wm.y - owd / 2, 10, 10) then
+                    elseif aabb(x, y, 1, 1, wm.x - (10 + owd) / 2, wm.y - (10 + owd) / 2, 10, 10) then
                         wm.isresize = true
                         wm.resizemode = 3
-                    elseif aabb(x, y, 1, 1, wm.x + wm.w - ((10 + owd) / 2), wm.y - owd / 2, 10, 10) then
+                    elseif aabb(x, y, 1, 1, wm.x + wm.w - ((10 + owd) / 2), wm.y - (10 + owd) / 2, 10, 10) then
                         wm.isresize = true
                         wm.resizemode = 4
                     end
@@ -167,8 +168,10 @@ function lvwm.mousereleased(tab, vars, x, y, b, presses)
         local wm = tab[vars.curr_idx]
         if b == 1 then
             if wm.active then
-                if aabb(x, y, 1, 1, wm.x + (wm.w - wm.thgt), wm.y, wm.thgt, wm.thgt) then
-                    wm.isclose = true
+                if not wm.ismove and not wm.isresize then
+                    if aabb(x, y, 1, 1, wm.x + (wm.w - wm.thgt), wm.y, wm.thgt, wm.thgt) then
+                        wm.isclose = true
+                    end
                 end
             end
         end
@@ -319,13 +322,13 @@ function lvwm.update(tab, vars, dt)
         local mx, my = lm.getPosition()
         local wm = tab[i]
         if wm.resize and not aabb(mx, my, 1, 1, wm.x + ((wm.w > wm.thgt) and wm.w - wm.thgt or 0), wm.y,
-                (wm.w > wm.thgt) and wm.thgt or wm.w, wm.thgt) then
+                (wm.w > wm.thgt) and wm.thgt or wm.w, wm.thgt) and not aabb(mx, my, 1, 1, wm.x, wm.y + wm.thgt, wm.w, wm.h) then
             -- 1 & 4
-            if aabb(mx, my, 1, 1, wm.x - owd / 2, wm.y + wm.h + wm.thgt - ((10 - owd) / 2), 10, 10) or aabb(mx, my, 1, 1, wm.x + wm.w - ((10 + owd) / 2), wm.y - owd / 2, 10, 10) then
+            if aabb(mx, my, 1, 1, wm.x - (10 + owd) / 2, wm.y + wm.h + wm.thgt - ((10 - owd) / 2), 10, 10) or aabb(mx, my, 1, 1, wm.x + wm.w - ((10 + owd) / 2), wm.y - (10 + owd) / 2, 10, 10) then
                 lm.setCursor(lm.getSystemCursor("sizenesw"))
                 break
                 -- 2 & 3
-            elseif aabb(mx, my, 1, 1, wm.x + wm.w - ((10 - owd) / 2), wm.y + wm.h + wm.thgt - ((10 - owd) / 2), 10, 10) or aabb(mx, my, 1, 1, wm.x - owd / 2, wm.y - owd / 2, 10, 10) then
+            elseif aabb(mx, my, 1, 1, wm.x + wm.w - (10 - owd) / 2, wm.y + wm.h + wm.thgt - ((10 - owd) / 2), 10, 10) or aabb(mx, my, 1, 1, wm.x - (10 + owd) / 2, wm.y - (10 + owd) / 2, 10, 10) then
                 lm.setCursor(lm.getSystemCursor("sizenwse"))
                 break
             else
@@ -390,7 +393,8 @@ function lvwm.draw(tab, vars)
                 (wm.w - wm.thgt - 4 > 0) and 4 or wm.w, wm.thgt)
         end
         local tc = aabb(mx, my, 1, 1, wm.x + ((wm.w > wm.thgt) and wm.w - wm.thgt or 0), wm.y,
-            (wm.w > wm.thgt) and wm.thgt or wm.w, wm.thgt) and (lm.isDown(1) and 1.25 or 1.15) or 1
+            (wm.w > wm.thgt) and wm.thgt or wm.w, wm.thgt) and not wm.ismove and not wm.isresize and
+        (lm.isDown(1) and 1.25 or 1.15) or 1
         lg.setColor(wm.colclose[1] / tc, wm.colclose[2] / tc, wm.colclose[3] / tc, wm.colclose[4])
         lg.rectangle("fill", (wm.w > wm.thgt) and wm.w - wm.thgt or 0, 0, (wm.w > wm.thgt) and wm.thgt or wm.w,
             wm.thgt)
