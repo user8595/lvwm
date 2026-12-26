@@ -3,6 +3,7 @@
 local lg, lk, lm = love.graphics, love.keyboard, love.mouse
 local table = table
 local lvwm = require "lua.classic.classic":extend()
+local owd = 2.85
 
 -- https://stackoverflow.com/a/1855903
 local function ctr(col)
@@ -57,6 +58,7 @@ function lvwm:new(x, y, w, h, mw, mh, title, font, thgt, col, colactive, colbg, 
 
     -- states
     self.xinvoff = self.x
+    self.yinvoff = self.y
     self.active = false
     self.mini = false
     self.isclose = false
@@ -90,17 +92,22 @@ end
 function lvwm.mousepressed(tab, vars, x, y, b, presses)
     local prevzr = vars.curr_idx == 0
     local prev_focused_window_idx = (vars.curr_idx > 0) and vars.curr_idx or 1
+    local hitbox = 10 + (owd * 1.25)
     for i = #tab, 1, -1 do
         local wm = tab[i]
-        if aabb(x, y, 1, 1, wm.x, wm.y, wm.w, wm.h + wm.thgt) then
+        if aabb(x, y, 1, 1, wm.x - hitbox / 2, wm.y - hitbox / 2, wm.w + hitbox, wm.h + wm.thgt + hitbox) then
             if prev_focused_window_idx > 1 and prev_focused_window_idx < #tab then
                 local last_wm = tab[prev_focused_window_idx]
                 if prev_focused_window_idx ~= 0 then
+                    last_wm.ismove = false
+                    last_wm.isresize = false
                     last_wm.active = false
                 end
             end
             vars.curr_idx = i
         else
+            wm.ismove = false
+            wm.isresize = false
             wm.active = false
         end
     end
@@ -120,16 +127,21 @@ function lvwm.mousepressed(tab, vars, x, y, b, presses)
                 end
                 -- might improve later
                 if wm.resize then
-                    if aabb(x, y, 1, 1, wm.x, wm.y + wm.h + wm.thgt - 10, 10, 10) then
+                    if aabb(x, y, 1, 1, wm.x - owd / 2, wm.y + wm.h + wm.thgt - ((10 - owd) / 2), 10, 10) then
                         wm.isresize = true
                         wm.resizemode = 1
-                    end
-                    if aabb(x, y, 1, 1, wm.x + wm.w - 10, wm.y + wm.h + wm.thgt - 10, 10, 10) then
+                    elseif aabb(x, y, 1, 1, wm.x + wm.w - ((10 - owd) / 2), wm.y + wm.h + wm.thgt - ((10 - owd) / 2), 10, 10) then
                         wm.isresize = true
                         wm.resizemode = 2
+                    elseif aabb(x, y, 1, 1, wm.x - owd / 2, wm.y - owd / 2, 10, 10) then
+                        wm.isresize = true
+                        wm.resizemode = 3
+                    elseif aabb(x, y, 1, 1, wm.x + wm.w - ((10 + owd) / 2), wm.y - owd / 2, 10, 10) then
+                        wm.isresize = true
+                        wm.resizemode = 4
                     end
                 end
-                if aabb(x, y, 1, 1, wm.x, wm.y, wm.w, wm.h + wm.thgt) then
+                if aabb(x, y, 1, 1, wm.x - hitbox / 2, wm.y - hitbox / 2, wm.w + hitbox, wm.h + wm.thgt + hitbox) then
                     if prev_focused_window_idx > 0 and #tab > 1 then
                         tab[vars.curr_idx], tab[1] = tab[1], tab[vars.curr_idx]
                         vars.curr_idx = 1
@@ -182,9 +194,10 @@ function lvwm.mousemoved(tab, vars, x, y, dx, dy)
         if wm.active then
             if lm.isDown(1) then
                 if wm.ismove then
-                    wm:setpos(wm.x + dx, wm.y + dy)
                     if not wm.isresize then
+                        wm:setpos(wm.x + dx, wm.y + dy)
                         wm.xinvoff = wm.xinvoff + dx
+                        wm.yinvoff = wm.yinvoff + dy
                     end
                 end
                 if wm.isresize and wm.resize then
@@ -197,13 +210,24 @@ function lvwm.mousemoved(tab, vars, x, y, dx, dy)
                     if wm.resizemode == 1 then
                         wm:setsize(clamp(wm.mw, wm.w - dx, math.huge), clamp(wm.mh, wm.h + dy, math.huge))
                         if wm.scene.onwmresize then
-                            wm.scene:onwmresize(clamp(wm.mw, wm_w + -dx, math.huge), clamp(wm.mh, wm_h + dy, math.huge))
+                            wm.scene:onwmresize(clamp(wm.mw, wm_w - dx, math.huge), clamp(wm.mh, wm_h + dy, math.huge))
                         end
                         if wm.x + dx <= wm.xinvoff then
                             wm.x = clamp(-math.huge, wm.x + dx, wm.xinvoff)
                         end
+
                         if wm.w <= wm.mw then
                             wm.x = wm.xinvoff
+                        end
+
+                        if wm.yinvoff + dy >= wm.y then
+                            wm.yinvoff = wm.yinvoff + dy
+                        else
+                            wm.yinvoff = wm.y
+                        end
+
+                        if wm.h <= wm.mh then
+                            wm.y = wm.yinvoff
                         end
                     elseif wm.resizemode == 2 then
                         wm:setsize(clamp(wm.mw, wm.w + dx, math.huge), clamp(wm.mh, wm.h + dy, math.huge))
@@ -215,10 +239,48 @@ function lvwm.mousemoved(tab, vars, x, y, dx, dy)
                         else
                             wm.xinvoff = wm.x
                         end
+                        if wm.yinvoff + dy >= wm.y then
+                            wm.yinvoff = wm.yinvoff + dy
+                        else
+                            wm.yinvoff = wm.y
+                        end
                     elseif wm.resizemode == 3 then
+                        wm:setsize(clamp(wm.mw, wm.w - dx, math.huge), clamp(wm.mh, wm.h - dy, math.huge))
+                        if wm.scene.onwmresize then
+                            wm.scene:onwmresize(clamp(wm.mw, wm_w - dx, math.huge), clamp(wm.mh, wm_h - dy, math.huge))
+                        end
+                        if wm.x + dx <= wm.xinvoff then
+                            wm.x = clamp(-math.huge, wm.x + dx, wm.xinvoff)
+                        end
+                        if wm.w <= wm.mw then
+                            wm.x = wm.xinvoff
+                        end
+
+                        if wm.y + dy <= wm.yinvoff then
+                            wm.y = clamp(-math.huge, wm.y + dy, wm.yinvoff)
+                        end
+                        if wm.h <= wm.mh then
+                            wm.y = wm.yinvoff
+                        end
                     elseif wm.resizemode == 4 then
-                    elseif wm.resizemode == 5 then
-                    elseif wm.resizemode == 6 then
+                        wm:setsize(clamp(wm.mw, wm.w + dx, math.huge), clamp(wm.mh, wm.h - dy, math.huge))
+                        if wm.scene.onwmresize then
+                            wm.scene:onwmresize(clamp(wm.mw, wm_w + dx, math.huge), clamp(wm.mh, wm_h - dy, math.huge))
+                        end
+
+                        if wm.xinvoff + dx >= wm.x then
+                            wm.xinvoff = wm.xinvoff + dx
+                        else
+                            wm.xinvoff = wm.x
+                        end
+
+                        if wm.y + dy <= wm.yinvoff then
+                            wm.y = clamp(-math.huge, wm.y + dy, wm.yinvoff)
+                        end
+
+                        if wm.h <= wm.mh then
+                            wm.y = wm.yinvoff
+                        end
                     end
                 end
             end
@@ -256,11 +318,14 @@ function lvwm.update(tab, vars, dt)
     for i = #tab, 1, -1 do
         local mx, my = lm.getPosition()
         local wm = tab[i]
-        if wm.resize then
-            if aabb(mx, my, 1, 1, wm.x, wm.y + wm.h + wm.thgt - 10, 10, 10) then
+        if wm.resize and not aabb(mx, my, 1, 1, wm.x + ((wm.w > wm.thgt) and wm.w - wm.thgt or 0), wm.y,
+                (wm.w > wm.thgt) and wm.thgt or wm.w, wm.thgt) then
+            -- 1 & 4
+            if aabb(mx, my, 1, 1, wm.x - owd / 2, wm.y + wm.h + wm.thgt - ((10 - owd) / 2), 10, 10) or aabb(mx, my, 1, 1, wm.x + wm.w - ((10 + owd) / 2), wm.y - owd / 2, 10, 10) then
                 lm.setCursor(lm.getSystemCursor("sizenesw"))
                 break
-            elseif aabb(mx, my, 1, 1, wm.x + wm.w - 10, wm.y + wm.h + wm.thgt - 10, 10, 10) then
+                -- 2 & 3
+            elseif aabb(mx, my, 1, 1, wm.x + wm.w - ((10 - owd) / 2), wm.y + wm.h + wm.thgt - ((10 - owd) / 2), 10, 10) or aabb(mx, my, 1, 1, wm.x - owd / 2, wm.y - owd / 2, 10, 10) then
                 lm.setCursor(lm.getSystemCursor("sizenwse"))
                 break
             else
@@ -289,12 +354,15 @@ function lvwm.draw(tab, vars)
         local wm = tab[i]
         local ft = wm.font
         local tcol = (wm.active) and wm.colactive or wm.col
-        local tstr = (arg[#arg] == "--lvwm-debug") and wm.x .. ", " .. wm.xinvoff .. "#" .. i .. wm.title or wm.title
+        local tstr = (arg[#arg] == "--lvwm-debug") and
+            wm.resizemode ..
+            ", " .. wm.x .. ", " .. wm.xinvoff .. ", " .. wm.y .. ", " .. wm.yinvoff .. "#" .. i .. wm.title or
+            wm.title
         lg.push()
         lg.translate(wm.x, wm.y)
         lg.setColor(tcol)
         lg.setLineWidth(1)
-        lg.setLineWidth(2.85)
+        lg.setLineWidth(owd)
         lg.rectangle("line", 0, 0, wm.w, wm.thgt + wm.h)
         lg.setLineWidth(1)
         lg.setColor(tcol)

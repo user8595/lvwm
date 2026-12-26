@@ -15,6 +15,7 @@ function tests:new(wm_w, wm_h)
     self.bridx = { math.floor(lmth.random(1, 2)), math.floor(lmth.random(1, 2)), math.floor(lmth.random(1, 2)) }
     self.wm_w = wm_w
     self.wm_h = wm_h
+    self.bx, self.by = wm_w - 10, wm_h - 10
 end
 
 function tests:getwmsize()
@@ -23,6 +24,7 @@ end
 
 function tests:onwmresize(w, h)
     self.wm_w, self.wm_h = w, h
+    self.bx, self.by = w - 10, h - 10
 end
 
 function tests:update(dt)
@@ -80,6 +82,7 @@ function tests:draw()
     lg.rectangle("fill", 10, 95, 70, 10)
     lg.setColor(1, 1, 1, 0.5)
     lg.rectangle("fill", 10 + self.col_slider, 95, 70 / 10, 10)
+    lg.rectangle("fill", self.bx, self.by, 10, 10)
 end
 
 return tests

@@ -19,7 +19,7 @@ function love.load()
     for i = 1, 8, 1 do
         table.insert(window,
             lvwm((160 * (i - 1)) + 50, 50, 140, 120, 140, 120, "window #" .. i, nil, 20, { .5, .5, .5 }, { .8, .8, .8 },
-                { .3, .3, .3 }, { 1, .5, .5 }, tests(120, 120), (i % 2 ~= 0) and true or false))
+                { .3, .3, .3 }, { 1, .5, .5 }, tests(140, 120), (i % 2 ~= 0) and true or false))
     end
 end
 
