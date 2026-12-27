@@ -393,8 +393,8 @@ function lvwm.draw(tab, vars)
                 (wm.w - wm.thgt - 4 > 0) and 4 or wm.w, wm.thgt)
         end
         local tc = aabb(mx, my, 1, 1, wm.x + ((wm.w > wm.thgt) and wm.w - wm.thgt or 0), wm.y,
-            (wm.w > wm.thgt) and wm.thgt or wm.w, wm.thgt) and not wm.ismove and not wm.isresize and
-        (lm.isDown(1) and 1.25 or 1.15) or 1
+                (wm.w > wm.thgt) and wm.thgt or wm.w, wm.thgt) and not wm.ismove and not wm.isresize and
+            (lm.isDown(1) and 1.25 or 1.15) or 1
         lg.setColor(wm.colclose[1] / tc, wm.colclose[2] / tc, wm.colclose[3] / tc, wm.colclose[4])
         lg.rectangle("fill", (wm.w > wm.thgt) and wm.w - wm.thgt or 0, 0, (wm.w > wm.thgt) and wm.thgt or wm.w,
             wm.thgt)

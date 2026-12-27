@@ -48,14 +48,14 @@ function love.keypressed(k)
             lvwm((160 * (#window % 8)) + 50, 50 + (160 * (math.ceil((#window + 1) / 8) - 1)), 140, 120, 140,
                 120,
                 "window #" .. #window + 1, nil, 20, { .5, .5, .5 }, { .8, .8, .8 },
-                { .3, .3, .3 }, { 1, .5, .5 }, tests(120, 120), false))
+                { .3, .3, .3 }, { 1, .5, .5 }, tests(140, 120), false))
     end
     if k == "x" then
         table.insert(window,
             lvwm((160 * (#window % 8)) + 50, 50 + (160 * (math.ceil((#window + 1) / 8) - 1)), 140, 120, 140,
                 120,
                 "window #" .. #window + 1, nil, 20, { .5, .5, .5 }, { .8, .8, .8 },
-                { .3, .3, .3 }, { 1, .5, .5 }, tests(120, 120), true))
+                { .3, .3, .3 }, { 1, .5, .5 }, tests(140, 120), true))
     end
     if k == "c" then
         tclear(window)
