@@ -66,6 +66,10 @@ function love.keyreleased(k)
     lvwm.keyreleased(window, whdlr, k)
 end
 
+function love.textinput(t)
+    lvwm.textinput(window, whdlr, t)
+end
+
 function love.update(dt)
     lvwm.update(window, whdlr, dt)
 end

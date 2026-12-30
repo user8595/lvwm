@@ -144,7 +144,9 @@ function lvwm.mousepressed(tab, vars, x, y, b, presses)
                 end
                 if aabb(x, y, 1, 1, wm.x - hitbox / 2, wm.y - hitbox / 2, wm.w + hitbox, wm.h + wm.thgt + hitbox) then
                     if prev_focused_window_idx > 0 and #tab > 1 then
-                        tab[vars.curr_idx], tab[1] = tab[1], tab[vars.curr_idx]
+                        -- tab[vars.curr_idx], tab[1] = tab[1], tab[vars.curr_idx]
+                        local temp = table.remove(tab, vars.curr_idx)
+                        table.insert(tab, 1, temp)
                         vars.curr_idx = 1
                     end
                     wm.active = true
@@ -312,6 +314,17 @@ function lvwm.keyreleased(tab, vars, k)
         if wm.active then
             if wm.scene.keyreleased then
                 wm.scene:keyreleased(k)
+            end
+        end
+    end
+end
+
+function lvwm.textinput(tab, vars, t)
+    if vars.curr_idx > 0 and vars.curr_idx <= #tab then
+        local wm = tab[vars.curr_idx]
+        if wm.active then
+            if wm.scene.textinput then
+                wm.scene:textinput(t)
             end
         end
     end

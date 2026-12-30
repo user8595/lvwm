@@ -71,6 +71,10 @@ function tests:keyreleased(k)
 
 end
 
+function tests:textinput(t)
+    
+end
+
 function tests:draw()
     lg.setColor(self.boxrand[self.bridx[1]], self.boxrand[self.bridx[2]], self.boxrand[self.bridx[3]])
     lg.rectangle("fill", 10, 20, 70, 70)
