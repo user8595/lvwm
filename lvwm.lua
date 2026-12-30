@@ -90,20 +90,10 @@ end
 -- *** [ loop functions ] *** --
 
 function lvwm.mousepressed(tab, vars, x, y, b, presses)
-    local prevzr = vars.curr_idx == 0
-    local prev_focused_window_idx = (vars.curr_idx > 0) and vars.curr_idx or 1
     local hitbox = 10 + (owd * 1.25)
     for i = #tab, 1, -1 do
         local wm = tab[i]
         if aabb(x, y, 1, 1, wm.x - hitbox / 2, wm.y - hitbox / 2, wm.w + hitbox, wm.h + wm.thgt + hitbox) then
-            if prev_focused_window_idx > 1 and prev_focused_window_idx < #tab then
-                local last_wm = tab[prev_focused_window_idx]
-                if prev_focused_window_idx ~= 0 then
-                    last_wm.ismove = false
-                    last_wm.isresize = false
-                    last_wm.active = false
-                end
-            end
             vars.curr_idx = i
         else
             wm.ismove = false
@@ -115,11 +105,9 @@ function lvwm.mousepressed(tab, vars, x, y, b, presses)
     -- window handling
     local wm = tab[vars.curr_idx]
     if arg[#arg] == "--lvwm-debug" then
-        local zrstr = (prevzr) and "[0] " or ""
-        print(zrstr ..
-            "prev idx: " .. prev_focused_window_idx .. ", curr. idx: " .. vars.curr_idx .. ", tab. length: " .. #tab)
+        print("curr. idx: " .. vars.curr_idx .. ", tab. length: " .. #tab)
     end
-    if vars.curr_idx > 0 and vars.curr_idx <= #tab and prev_focused_window_idx > 0 and prev_focused_window_idx <= #tab then
+    if vars.curr_idx > 0 and vars.curr_idx <= #tab then
         if next(tab) ~= nil then
             if b == 1 then
                 if aabb(x, y, 1, 1, wm.x, wm.y, wm.w - wm.thgt, wm.thgt) then
@@ -143,12 +131,9 @@ function lvwm.mousepressed(tab, vars, x, y, b, presses)
                     end
                 end
                 if aabb(x, y, 1, 1, wm.x - hitbox / 2, wm.y - hitbox / 2, wm.w + hitbox, wm.h + wm.thgt + hitbox) then
-                    if prev_focused_window_idx > 0 and #tab > 1 then
-                        -- tab[vars.curr_idx], tab[1] = tab[1], tab[vars.curr_idx]
-                        local temp = table.remove(tab, vars.curr_idx)
-                        table.insert(tab, 1, temp)
-                        vars.curr_idx = 1
-                    end
+                    local temp = table.remove(tab, vars.curr_idx)
+                    table.insert(tab, 1, temp)
+                    vars.curr_idx = 1
                     wm.active = true
                 end
             end
