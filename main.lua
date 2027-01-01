@@ -3,17 +3,16 @@ local tests = require "lua.tests"
 local lvwm = require "lvwm"
 
 local tclear = require("table.clear")
-local whdlr = lvwm:vars()
 local window = {}
 
 -- that works
-local function concatpairs(tab, sep)
-    local t = {}
-    for k, v in pairs(tab) do
-        t[#t + 1] = k .. " = " .. v
-    end
-    return table.concat(t, sep)
-end
+-- local function concatpairs(tab, sep)
+--     local t = {}
+--     for k, v in pairs(tab) do
+--         t[#t + 1] = k .. " = " .. v
+--     end
+--     return table.concat(t, sep)
+-- end
 
 function love.load()
     for i = 1, 8, 1 do
@@ -24,19 +23,19 @@ function love.load()
 end
 
 function love.mousepressed(x, y, b, presses)
-    lvwm.mousepressed(window, whdlr, x, y, b, presses)
+    lvwm.mousepressed(window, x, y, b, presses)
 end
 
 function love.mousereleased(x, y, b, presses)
-    lvwm.mousereleased(window, whdlr, x, y, b, presses)
+    lvwm.mousereleased(window, x, y, b, presses)
 end
 
 function love.mousemoved(x, y, dx, dy)
-    lvwm.mousemoved(window, whdlr, x, y, dx, dy)
+    lvwm.mousemoved(window, x, y, dx, dy)
 end
 
 function love.keypressed(k)
-    lvwm.keypressed(window, whdlr, k)
+    lvwm.keypressed(window, k)
     if k == "escape" then
         love.event.quit(0)
     end
@@ -63,20 +62,19 @@ function love.keypressed(k)
 end
 
 function love.keyreleased(k)
-    lvwm.keyreleased(window, whdlr, k)
+    lvwm.keyreleased(window, k)
 end
 
 function love.textinput(t)
-    lvwm.textinput(window, whdlr, t)
+    lvwm.textinput(window, t)
 end
 
 function love.update(dt)
-    lvwm.update(window, whdlr, dt)
+    lvwm.update(window, dt)
 end
 
 function love.draw()
-    lvwm.draw(window, whdlr)
+    lvwm.draw(window)
     love.graphics.setColor(1, 1, 1, 1)
     love.graphics.print(string.format("%g FPS\n%g windows", love.timer.getFPS(), #window), 10, 10)
-    love.graphics.printf(concatpairs(whdlr, "\n"), 0, 10, love.graphics.getWidth() - 10, "right")
 end

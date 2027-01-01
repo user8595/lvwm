@@ -72,7 +72,7 @@ function tests:keyreleased(k)
 end
 
 function tests:textinput(t)
-    
+
 end
 
 function tests:draw()
@@ -87,6 +87,7 @@ function tests:draw()
     lg.setColor(1, 1, 1, 0.5)
     lg.rectangle("fill", 10 + self.col_slider, 95, 70 / 10, 10)
     lg.rectangle("fill", self.bx, self.by, 10, 10)
+    lg.setColor(1, 1, 1, 1)
 end
 
 return tests

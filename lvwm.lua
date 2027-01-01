@@ -89,12 +89,13 @@ end
 
 -- *** [ loop functions ] *** --
 
-function lvwm.mousepressed(tab, vars, x, y, b, presses)
+function lvwm.mousepressed(tab, x, y, b, presses)
+    local curridx = 1
     local hitbox = 10 + (owd * 1.25)
     for i = #tab, 1, -1 do
         local wm = tab[i]
         if aabb(x, y, 1, 1, wm.x - hitbox / 2, wm.y - hitbox / 2, wm.w + hitbox, wm.h + wm.thgt + hitbox) then
-            vars.curr_idx = i
+            curridx = i
         else
             wm.ismove = false
             wm.isresize = false
@@ -103,11 +104,11 @@ function lvwm.mousepressed(tab, vars, x, y, b, presses)
     end
 
     -- window handling
-    local wm = tab[vars.curr_idx]
+    local wm = tab[curridx]
     if arg[#arg] == "--lvwm-debug" then
-        print("curr. idx: " .. vars.curr_idx .. ", tab. length: " .. #tab)
+        print("curr. idx: " .. curridx .. ", tab. length: " .. #tab)
     end
-    if vars.curr_idx > 0 and vars.curr_idx <= #tab then
+    if curridx > 0 and curridx <= #tab then
         if next(tab) ~= nil then
             if b == 1 then
                 if aabb(x, y, 1, 1, wm.x, wm.y, wm.w - wm.thgt, wm.thgt) then
@@ -131,9 +132,8 @@ function lvwm.mousepressed(tab, vars, x, y, b, presses)
                     end
                 end
                 if aabb(x, y, 1, 1, wm.x - hitbox / 2, wm.y - hitbox / 2, wm.w + hitbox, wm.h + wm.thgt + hitbox) then
-                    local temp = table.remove(tab, vars.curr_idx)
+                    local temp = table.remove(tab, curridx)
                     table.insert(tab, 1, temp)
-                    vars.curr_idx = 1
                     wm.active = true
                 end
             end
@@ -146,13 +146,13 @@ function lvwm.mousepressed(tab, vars, x, y, b, presses)
     end
 end
 
-function lvwm.mousereleased(tab, vars, x, y, b, presses)
+function lvwm.mousereleased(tab, x, y, b, presses)
     for i = #tab, 1, -1 do
         local wm = tab[i]
     end
 
-    if vars.curr_idx > 0 and vars.curr_idx <= #tab then
-        local wm = tab[vars.curr_idx]
+    if next(tab) ~= nil then
+        local wm = tab[1]
         if b == 1 then
             if wm.active then
                 if not wm.ismove and not wm.isresize then
@@ -165,7 +165,7 @@ function lvwm.mousereleased(tab, vars, x, y, b, presses)
         wm.ismove = false
         wm.isresize = false
         if wm:getclose() then
-            table.remove(tab, vars.curr_idx)
+            table.remove(tab, 1)
         end
         if wm.active then
             if wm.scene.mousereleased then
@@ -175,12 +175,12 @@ function lvwm.mousereleased(tab, vars, x, y, b, presses)
     end
 end
 
-function lvwm.mousemoved(tab, vars, x, y, dx, dy)
+function lvwm.mousemoved(tab, x, y, dx, dy)
     for i = #tab, 1, -1 do
         local wm = tab[i]
     end
-    if vars.curr_idx > 0 and vars.curr_idx <= #tab then
-        local wm = tab[vars.curr_idx]
+    if next(tab) ~= nil then
+        local wm = tab[1]
         if wm.active then
             if lm.isDown(1) then
                 if wm.ismove then
@@ -282,9 +282,9 @@ function lvwm.mousemoved(tab, vars, x, y, dx, dy)
     end
 end
 
-function lvwm.keypressed(tab, vars, k)
-    if vars.curr_idx > 0 and vars.curr_idx <= #tab then
-        local wm = tab[vars.curr_idx]
+function lvwm.keypressed(tab, k)
+    if next(tab) ~= nil then
+        local wm = tab[1]
         if wm.active then
             if wm.scene.keypressed then
                 wm.scene:keypressed(k)
@@ -293,9 +293,9 @@ function lvwm.keypressed(tab, vars, k)
     end
 end
 
-function lvwm.keyreleased(tab, vars, k)
-    if vars.curr_idx > 0 and vars.curr_idx <= #tab then
-        local wm = tab[vars.curr_idx]
+function lvwm.keyreleased(tab, k)
+    if next(tab) ~= nil then
+        local wm = tab[1]
         if wm.active then
             if wm.scene.keyreleased then
                 wm.scene:keyreleased(k)
@@ -304,9 +304,9 @@ function lvwm.keyreleased(tab, vars, k)
     end
 end
 
-function lvwm.textinput(tab, vars, t)
-    if vars.curr_idx > 0 and vars.curr_idx <= #tab then
-        local wm = tab[vars.curr_idx]
+function lvwm.textinput(tab, t)
+    if next(tab) ~= nil then
+        local wm = tab[1]
         if wm.active then
             if wm.scene.textinput then
                 wm.scene:textinput(t)
@@ -315,7 +315,7 @@ function lvwm.textinput(tab, vars, t)
     end
 end
 
-function lvwm.update(tab, vars, dt)
+function lvwm.update(tab, dt)
     for i = #tab, 1, -1 do
         local mx, my = lm.getPosition()
         local wm = tab[i]
@@ -337,8 +337,8 @@ function lvwm.update(tab, vars, dt)
             wm.scene:update(dt)
         end
     end
-    if vars.curr_idx > 0 and vars.curr_idx <= #tab then
-        local wm = tab[vars.curr_idx]
+    if next(tab) ~= nil then
+        local wm = tab[1]
         if wm.active then
             if wm.scene.fgupdate then
                 wm.scene:fgupdate(dt, wm.x, wm.y + wm.thgt)
@@ -347,12 +347,12 @@ function lvwm.update(tab, vars, dt)
     end
 end
 
-function lvwm.draw(tab, vars)
+function lvwm.draw(tab)
     local mx, my = lm.getPosition()
-    ---@type love.Font
     lg.setColor(1, 1, 1, 1)
     for i = #tab, 1, -1 do
         local wm = tab[i]
+        ---@type love.Font
         local ft = wm.font
         local tcol = (wm.active) and wm.colactive or wm.col
         local tstr = (arg[#arg] == "--lvwm-debug") and
@@ -398,12 +398,6 @@ function lvwm.draw(tab, vars)
             wm.thgt)
         lg.pop()
     end
-end
-
-function lvwm:vars()
-    return {
-        curr_idx = 0,
-    }
 end
 
 return lvwm
